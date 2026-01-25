@@ -1,0 +1,14 @@
+{
+  "manifest_version": 3,
+  "name": "IDV Resilience Simulation",
+  "version": "0.1.0",
+  "description": "Academic IDV handshake simulator with protocol inspector and forced-success resilience testing.",
+  "action": {
+    "default_title": "IDV Resilience Simulation",
+    "default_popup": "popup/popup.html"
+  },
+  "background": {
+    "service_worker": "background.js"
+  },
+  "permissions": []
+}

@@ -7,9 +7,10 @@
  a client-side "forced success" signal should be rejected without server-side
  validation or a trusted signature.
  
- Note: The implementation is delivered as an Android Java proof-of-concept to
- comply with the project constraint that code be Java for Android. The logic and
- UI mirror the requested browser extension behavior for research and UX study.
+Implementation: The primary deliverable is a browser extension (Manifest V3)
+that uses Web Crypto to sign and verify payloads, simulate nonces, and emit a
+verification success token upon valid results. An optional Android Java POC is
+also included to mirror the same UX flow for mobile-style demonstrations.
  
  ## System Diagram (Conceptual)
  

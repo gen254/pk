@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>IDV Resilience Simulation</title>
+    <link rel="stylesheet" href="popup.css" />
+  </head>
+  <body>
+    <header>
+      <h1>IDV Resilience Simulation</h1>
+      <p class="subtitle">Academic extension for handshake integrity testing</p>
+    </header>
+
+    <section class="grid">
+      <div class="card">
+        <h2>Platform Node</h2>
+        <div class="metric">
+          <span class="label">Session</span>
+          <span id="platformSession" class="value">none</span>
+        </div>
+        <div class="metric">
+          <span class="label">Status</span>
+          <span id="platformStatus" class="value">Idle</span>
+        </div>
+        <div class="metric">
+          <span class="label">Token</span>
+          <span id="platformToken" class="value">none</span>
+        </div>
+        <div class="metric">
+          <span class="label">Forced Attempt</span>
+          <span id="platformForced" class="value">Not simulated</span>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Verification Service</h2>
+        <div class="metric">
+          <span class="label">Status</span>
+          <span id="verificationStatus" class="value">Idle</span>
+        </div>
+        <div class="metric">
+          <span class="label">Risk Signal</span>
+          <span id="verificationRisk" class="value">unknown</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="actions">
+      <button id="runHandshake">Run Handshake</button>
+      <button id="runForced">Simulate Forced Success</button>
+      <button id="clearLog" class="secondary">Clear Log</button>
+    </section>
+
+    <section class="inspector">
+      <div class="inspector-header">
+        <h2>Protocol Inspector</h2>
+        <span class="note">Mocked API traffic with signed payloads & nonces</span>
+      </div>
+      <pre id="inspectorLog"></pre>
+    </section>
+
+    <footer>
+      <p>
+        Educational simulation only. No live IDV provider integrations are
+        included.
+      </p>
+    </footer>
+
+    <script src="popup.js"></script>
+  </body>
+</html>

@@ -1,0 +1,126 @@
+body {
+  font-family: "Segoe UI", Tahoma, sans-serif;
+  margin: 0;
+  padding: 12px;
+  width: 360px;
+  color: #1f2933;
+  background: #f5f7fa;
+}
+
+header {
+  margin-bottom: 10px;
+}
+
+h1 {
+  font-size: 18px;
+  margin: 0 0 4px 0;
+}
+
+.subtitle {
+  margin: 0;
+  font-size: 12px;
+  color: #52616b;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.card {
+  background: #ffffff;
+  border: 1px solid #d9e2ec;
+  border-radius: 8px;
+  padding: 8px;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+}
+
+.card h2 {
+  font-size: 13px;
+  margin: 0 0 6px 0;
+  color: #0b1f3a;
+}
+
+.metric {
+  display: flex;
+  flex-direction: column;
+  margin-bottom: 6px;
+}
+
+.label {
+  font-size: 10px;
+  color: #52616b;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+}
+
+.value {
+  font-size: 11px;
+  color: #102a43;
+  word-break: break-all;
+}
+
+.actions {
+  display: flex;
+  gap: 6px;
+  margin: 12px 0 10px 0;
+}
+
+button {
+  flex: 1;
+  border: none;
+  border-radius: 6px;
+  padding: 8px;
+  font-size: 11px;
+  cursor: pointer;
+  background: #2f80ed;
+  color: #ffffff;
+}
+
+button.secondary {
+  background: #cbd2d9;
+  color: #1f2933;
+}
+
+.inspector {
+  background: #ffffff;
+  border: 1px solid #d9e2ec;
+  border-radius: 8px;
+  padding: 8px;
+}
+
+.inspector-header {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-bottom: 6px;
+}
+
+.inspector-header h2 {
+  font-size: 13px;
+  margin: 0;
+}
+
+.note {
+  font-size: 10px;
+  color: #52616b;
+}
+
+pre {
+  margin: 0;
+  padding: 6px;
+  height: 180px;
+  overflow-y: auto;
+  font-size: 10px;
+  background: #f8fafc;
+  border-radius: 6px;
+  border: 1px solid #e4e7eb;
+  white-space: pre-wrap;
+}
+
+footer {
+  margin-top: 8px;
+  font-size: 10px;
+  color: #52616b;
+}

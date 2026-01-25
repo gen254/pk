@@ -1,4 +1,4 @@
-# IDV Resilience Simulation (Android Java POC)
+# IDV Resilience Simulation (Browser Extension)
 
 This repository contains a proof-of-concept simulation of a high-fidelity
 identity verification (IDV) handshake between a Platform (Outlier-like) and a
@@ -6,9 +6,10 @@ Verification Service (Persona-like). The project is designed for educational
 analysis of UX flow, protocol integrity, and resilience against client-side
 "forced success" signals.
 
-**Note:** The implementation is delivered in **Java for Android** to align with
-the project constraint on language. The UI and flow emulate the requested
-browser-based extension behavior.
+The **browser extension** uses Web Crypto to produce and verify signed payloads,
+nonces, and timestamp checks, then issues a "Verification Success" token when
+validation passes. It also includes a forced-success interception scenario to
+demonstrate rejection of forged signals.
 
 ## Features
 - Dual-node simulation: Platform and Verification Service in one app
@@ -18,6 +19,9 @@ browser-based extension behavior.
 
 ## Project Structure
 ```
+extension/manifest.json
+extension/background.js
+extension/popup/...
 app/src/main/java/edu/tier1/idv/...
 app/src/main/res/layout/activity_main.xml
 docs/ARCHITECTURE.md
@@ -32,10 +36,15 @@ docs/ARCHITECTURE.md
 
 See `docs/ARCHITECTURE.md` for a full blueprint and threat scenarios.
 
-## Usage (Android Studio)
-1. Open the repository in Android Studio.
-2. Ensure the app module points to `app/src/main`.
-3. Run on an emulator or device.
-4. Use "Run Handshake" to simulate success.
-5. Use "Simulate Forced Success" to test interception rejection.
+## Usage (Browser Extension)
+1. Open Chrome and visit `chrome://extensions`.
+2. Enable **Developer mode**.
+3. Click **Load unpacked** and select the `extension/` folder.
+4. Open the extension popup.
+5. Use **Run Handshake** to simulate success.
+6. Use **Simulate Forced Success** to test interception rejection.
+
+## Android POC (Optional)
+The Android Java POC remains in `app/` for environments where a mobile-style
+simulation is useful. The UI mirrors the extension behavior.
 
