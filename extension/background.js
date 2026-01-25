@@ -5,9 +5,11 @@ const ATTACKER_SECRET = "attacker-secret";
 const NONCE_TTL_MS = 120000;
 const MAX_CLOCK_SKEW_MS = 120000;
 const STEP_DELAY_MS = 200;
+const MOCK_PAYLOADS_URL = "mock_payloads.json";
 
 const ports = new Set();
 let runInProgress = false;
+let mockPayloads = null;
 
 const state = {
   events: [],
@@ -34,6 +36,34 @@ chrome.runtime.onConnect.addListener((port) => {
     state: snapshotState(),
     events: [...state.events]
   });
+});
+
+chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
+  if (!message || !message.type) {
+    return false;
+  }
+  if (message.type === "LAB_EVENT") {
+    handleLabEvent(message.payload, sender)
+      .then(() => sendResponse({ ok: true }))
+      .catch(() => sendResponse({ ok: false }));
+    return true;
+  }
+  if (message.type === "RUN_HANDSHAKE") {
+    runSimulation(Boolean(message.simulateForced))
+      .then(() => sendResponse({ ok: true }))
+      .catch(() => sendResponse({ ok: false }));
+    return true;
+  }
+  if (message.type === "CLEAR_LOG") {
+    clearLog();
+    sendResponse({ ok: true });
+    return false;
+  }
+  return false;
+});
+
+loadMockPayloads().catch(() => {
+  mockPayloads = null;
 });
 
 function handleMessage(message) {
@@ -210,6 +240,18 @@ async function validatePayload(payload) {
   if (!payload) {
     return { accepted: false, reason: "missing payload" };
   }
+  if (!payload.sessionId || payload.sessionId !== state.sessionId) {
+    return { accepted: false, reason: "session mismatch" };
+  }
+  if (!payload.subjectId || !payload.status) {
+    return { accepted: false, reason: "missing fields" };
+  }
+  if (!payload.nonce || typeof payload.issuedAtMs !== "number") {
+    return { accepted: false, reason: "missing nonce or timestamp" };
+  }
+  if (!payload.signature) {
+    return { accepted: false, reason: "missing signature" };
+  }
   if (!state.expectedNonce || payload.nonce !== state.expectedNonce) {
     return { accepted: false, reason: "nonce mismatch" };
   }
@@ -236,6 +278,40 @@ async function issueToken(payload) {
   ].join(";");
   const signature = await hmacSign(tokenBody, PLATFORM_TOKEN_SECRET);
   return `${tokenBody};sig=${signature}`;
+}
+
+async function loadMockPayloads() {
+  try {
+    const response = await fetch(chrome.runtime.getURL(MOCK_PAYLOADS_URL));
+    if (!response.ok) {
+      throw new Error("Failed to load mock payloads");
+    }
+    mockPayloads = await response.json();
+  } catch (error) {
+    mockPayloads = null;
+  }
+}
+
+function formatPayloadBody(payload) {
+  if (!payload) {
+    return "null";
+  }
+  if (payload.sessionId && payload.subjectId) {
+    return `${canonicalPayload(payload)};signature=${payload.signature || "none"}`;
+  }
+  return JSON.stringify(payload);
+}
+
+function buildHeadersFromPayload(payload) {
+  if (!payload) {
+    return {};
+  }
+  return {
+    "X-Session": payload.sessionId || "unknown",
+    "X-Nonce": payload.nonce || "unknown",
+    "X-Timestamp": String(payload.issuedAtMs || Date.now()),
+    "X-Signature": payload.signature || "none"
+  };
 }
 
 async function runSimulation(simulateForced) {
@@ -401,4 +477,67 @@ async function runSimulation(simulateForced) {
   });
 
   runInProgress = false;
+}
+
+async function handleLabEvent(eventPayload, sender) {
+  if (!eventPayload || !eventPayload.type) {
+    return;
+  }
+  const source = "LabPage";
+  const destination = "Platform";
+  const senderUrl = sender && sender.tab && sender.tab.url ? sender.tab.url : "unknown";
+
+  if (eventPayload.type === "injector-ready") {
+    recordEvent({
+      timestamp: Date.now(),
+      source,
+      destination,
+      method: "POST",
+      endpoint: "/lab-ready",
+      headers: { "X-Origin": senderUrl },
+      body: JSON.stringify(eventPayload.payload || {}),
+      outcome: "ready"
+    });
+    return;
+  }
+
+  if (eventPayload.type !== "verification-result") {
+    recordEvent({
+      timestamp: Date.now(),
+      source,
+      destination,
+      method: "POST",
+      endpoint: "/lab-event",
+      headers: { "X-Origin": senderUrl },
+      body: JSON.stringify(eventPayload),
+      outcome: "ignored"
+    });
+    return;
+  }
+
+  const payload = eventPayload.payload;
+  let validation = { accepted: false, reason: "no active session" };
+  if (state.sessionId) {
+    validation = await validatePayload(payload);
+  }
+
+  if (validation.accepted) {
+    state.platformStatus = `Verification Success (risk=${payload.riskLevel})`;
+    state.platformToken = await issueToken(payload);
+  } else {
+    state.platformStatus = `Rejected: ${validation.reason}`;
+    state.platformToken = "none";
+  }
+  broadcast({ type: "STATE", state: snapshotState() });
+
+  recordEvent({
+    timestamp: Date.now(),
+    source,
+    destination,
+    method: "POST",
+    endpoint: "/lab-result",
+    headers: buildHeadersFromPayload(payload),
+    body: formatPayloadBody(payload),
+    outcome: validation.accepted ? "accepted" : `rejected: ${validation.reason}`
+  });
 }

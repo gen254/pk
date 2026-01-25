@@ -1,0 +1,46 @@
+{
+  "scenarios": [
+    {
+      "name": "valid-success-template",
+      "description": "Template payload for a valid verification result.",
+      "payload": {
+        "sessionId": "session-<uuid>",
+        "subjectId": "subject-1",
+        "status": "success",
+        "riskLevel": "low",
+        "issuedAtMs": "<now>",
+        "nonce": "<nonce>",
+        "forced": false,
+        "signature": "<hmac-sha256>"
+      }
+    },
+    {
+      "name": "forced-success-template",
+      "description": "Template payload for a forged success signal.",
+      "payload": {
+        "sessionId": "session-<uuid>",
+        "subjectId": "subject-1",
+        "status": "success",
+        "riskLevel": "unknown",
+        "issuedAtMs": "<now>",
+        "nonce": "<nonce>",
+        "forced": true,
+        "signature": "<hmac-sha256>"
+      }
+    },
+    {
+      "name": "replay-template",
+      "description": "Template payload for a replayed nonce (should be rejected).",
+      "payload": {
+        "sessionId": "session-<uuid>",
+        "subjectId": "subject-1",
+        "status": "success",
+        "riskLevel": "low",
+        "issuedAtMs": "<old>",
+        "nonce": "<reused-nonce>",
+        "forced": false,
+        "signature": "<hmac-sha256>"
+      }
+    }
+  ]
+}

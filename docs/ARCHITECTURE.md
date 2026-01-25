@@ -11,6 +11,11 @@ Implementation: The primary deliverable is a browser extension (Manifest V3)
 that uses Web Crypto to sign and verify payloads, simulate nonces, and emit a
 verification success token upon valid results. An optional Android Java POC is
 also included to mirror the same UX flow for mobile-style demonstrations.
+
+The extension also includes a **local-only content script** (localhost /
+127.0.0.1) and injector to let researchers send test verification results from
+their own lab pages. Results are rejected unless they satisfy signature, nonce,
+timestamp, and session validation.
  
  ## System Diagram (Conceptual)
  
@@ -61,6 +66,16 @@ also included to mirror the same UX flow for mobile-style demonstrations.
  - Headers (X-Nonce, X-Timestamp, X-Signature, X-Session)
  - Payload (canonical key-value string for reproducibility)
  - Outcome (accepted, rejected)
+
+## Extension Components
+- **background.js / background.ts**: Service worker managing handshake logic,
+  signature validation, nonce tracking, and token issuance.
+- **popup.html / popup.js / popup.tsx**: UI for running the simulation and
+  viewing the Protocol Inspector log.
+- **content.js / content.ts**: Local-only content script (localhost) that
+  forwards lab-page messages to the service worker.
+- **injector.js / injector.ts**: Injected helper to emit lab events from a page.
+- **mock_payloads.json**: Template payloads for research scenarios.
  
  ## Suggested Research Experiments
  - Compare acceptance vs. rejection for:
