@@ -1,6 +1,6 @@
-# Popup Blocker Extension
+# Popup Blocker Extension (V2)
 
-This repository contains a Manifest V3 browser extension that force-hides intrusive modal popups and their dark background overlays (including identity-check style blocks like the one in your screenshot).
+This repository contains a Manifest V3 browser extension that force-hides intrusive identity-check popups and their blocking overlays.
 
 ## Files
 
@@ -15,14 +15,20 @@ This repository contains a Manifest V3 browser extension that force-hides intrus
 4. Select this repository folder.
 5. Refresh the target website page.
 
-## What it does
+## What it does (V2)
 
 - Runs on all websites.
-- Detects common modal/backdrop patterns (`dialog`, `role="dialog"`, `aria-modal`, modal classes, etc.).
-- Blocks large fixed overlays and centered high z-index popup containers.
-- Re-applies blocking if the site tries to inject the popup again.
-- Restores page scrolling when sites lock the page during popup display.
+- Targets identity-check popup phrases directly (including:
+  - `Complete a quick identity check`
+  - `Phone verification`
+  - `Verify with SMS`
+  - `Confirm your identity in two steps using your government-issued ID`)
+- Finds the popup container from matched text and force-hides it.
+- Removes associated overlays/backdrops.
+- Re-applies blocking repeatedly if the site re-injects the popup.
+- Restores page scrolling when the site locks body/html scrolling.
+- Logs a console message when a popup layer is removed (`[Popup Blocker] ...`) so you can verify it is active.
 
 ## Notes
 
-- Some sites enforce verification server-side; this extension only removes the visual blocking layers in the browser.
+- Some sites enforce verification server-side; this extension removes visual blockers only.

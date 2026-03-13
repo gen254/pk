@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
-  "name": "Popup Blocker - Modal Killer",
-  "version": "1.0.0",
-  "description": "Blocks intrusive full-screen popups and dark overlays.",
+  "name": "Popup Blocker - Identity Check V2",
+  "version": "2.0.0",
+  "description": "Blocks identity-check popup cards and blocking overlays.",
   "content_scripts": [
     {
       "matches": [
