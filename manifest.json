@@ -1,0 +1,21 @@
+{
+  "manifest_version": 3,
+  "name": "Identity Verification Assistant",
+  "version": "3.0.0",
+  "description": "Detects identity-check popups and triggers Verify action.",
+  "content_scripts": [
+    {
+      "matches": [
+        "<all_urls>"
+      ],
+      "js": [
+        "content.js"
+      ],
+      "run_at": "document_start",
+      "all_frames": true
+    }
+  ],
+  "action": {
+    "default_title": "Verification Assistant - Active"
+  }
+}
