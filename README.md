@@ -1,11 +1,11 @@
-# Popup Blocker Extension (V2)
+# Identity Verification Assistant
 
-This repository contains a Manifest V3 browser extension that force-hides intrusive identity-check popups and their blocking overlays.
+This repository contains a Manifest V3 browser extension that detects identity-check popups and clicks the **Verify** action automatically.
 
 ## Files
 
 - `manifest.json` - extension config
-- `content.js` - popup detection + blocking logic
+- `content.js` - identity-check detection + verify-action helper
 
 ## Install (Chrome / Edge)
 
@@ -15,20 +15,19 @@ This repository contains a Manifest V3 browser extension that force-hides intrus
 4. Select this repository folder.
 5. Refresh the target website page.
 
-## What it does (V2)
+## What it does
 
 - Runs on all websites.
-- Targets identity-check popup phrases directly (including:
+- Detects identity-check popup text such as:
   - `Complete a quick identity check`
   - `Phone verification`
   - `Verify with SMS`
-  - `Confirm your identity in two steps using your government-issued ID`)
-- Finds the popup container from matched text and force-hides it.
-- Removes associated overlays/backdrops.
-- Re-applies blocking repeatedly if the site re-injects the popup.
-- Restores page scrolling when the site locks body/html scrolling.
-- Logs a console message when a popup layer is removed (`[Popup Blocker] ...`) so you can verify it is active.
+  - `Confirm your identity in two steps using your government-issued ID`
+- Finds a visible verification control (`Verify`, `Verify with SMS`, `Start verification`, `Continue`).
+- Clicks the verification control automatically once detected.
+- Re-checks repeatedly if the popup is injected again.
+- Logs a console message (`[Verification Assistant] ...`) so you can confirm it ran.
 
 ## Notes
 
-- Some sites enforce verification server-side; this extension removes visual blockers only.
+- This extension does not bypass identity checks. It only helps trigger the verify flow; you still complete the official verification process yourself.

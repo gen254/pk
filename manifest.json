@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
-  "name": "Popup Blocker - Identity Check V2",
-  "version": "2.0.0",
-  "description": "Blocks identity-check popup cards and blocking overlays.",
+  "name": "Identity Verification Assistant",
+  "version": "3.0.0",
+  "description": "Detects identity-check popups and triggers Verify action.",
   "content_scripts": [
     {
       "matches": [
@@ -16,6 +16,6 @@
     }
   ],
   "action": {
-    "default_title": "Popup Blocker - Active"
+    "default_title": "Verification Assistant - Active"
   }
 }

@@ -1,20 +1,20 @@
 (() => {
   "use strict";
 
-  const BLOCK_MARKER = "data-popup-blocked-by-extension";
-  const SCROLL_LOCK_CLASSES = [
-    "modal-open",
-    "no-scroll",
-    "overflow-hidden",
-    "ReactModal__Body--open",
-    "ReactModal__Html--open"
-  ];
+  const CLICKED_MARKER = "data-popup-verification-clicked";
   const TARGET_PHRASES = [
     "complete a quick identity check",
     "confirm your identity in two steps using your government-issued id",
     "phone verification",
     "verify with sms"
   ];
+  const VERIFY_BUTTON_PATTERNS = [
+    /^verify$/i,
+    /verify with sms/i,
+    /start verification/i,
+    /continue/i
+  ];
+
   const observedRoots = new WeakSet();
   let scanScheduled = false;
 
@@ -22,17 +22,12 @@
     return (value || "").replace(/\s+/g, " ").trim().toLowerCase();
   }
 
-  function getNumber(value) {
-    const n = Number.parseFloat(value);
-    return Number.isFinite(n) ? n : 0;
-  }
-
   function isVisible(element) {
     if (!(element instanceof HTMLElement)) {
       return false;
     }
     const style = window.getComputedStyle(element);
-    if (style.display === "none" || style.visibility === "hidden" || getNumber(style.opacity) === 0) {
+    if (style.display === "none" || style.visibility === "hidden" || Number(style.opacity) === 0) {
       return false;
     }
     const rect = element.getBoundingClientRect();
@@ -67,51 +62,6 @@
       return false;
     }
 
-    const style = window.getComputedStyle(element);
-    const hasPanelBackground =
-      style.backgroundColor !== "rgba(0, 0, 0, 0)" ||
-      style.backgroundImage !== "none" ||
-      getNumber(style.borderRadius) > 0;
-
-    return hasPanelBackground;
-  }
-
-  function looksLikeBackdrop(element) {
-    if (!isVisible(element) || !(element instanceof HTMLElement)) {
-      return false;
-    }
-    const style = window.getComputedStyle(element);
-    if (!["fixed", "absolute"].includes(style.position)) {
-      return false;
-    }
-    const rect = element.getBoundingClientRect();
-    const vw = Math.max(window.innerWidth, 1);
-    const vh = Math.max(window.innerHeight, 1);
-    const area = rect.width * rect.height;
-    const ratio = area / (vw * vh);
-    if (ratio < 0.35) {
-      return false;
-    }
-
-    const darkBg = style.backgroundColor !== "rgba(0, 0, 0, 0)";
-    const blur = style.backdropFilter && style.backdropFilter !== "none";
-    const translucent = getNumber(style.opacity) < 1;
-    return darkBg || blur || translucent;
-  }
-
-  function hideElement(element) {
-    if (!(element instanceof HTMLElement) || element === document.body || element === document.documentElement) {
-      return false;
-    }
-    if (element.hasAttribute(BLOCK_MARKER)) {
-      return false;
-    }
-
-    element.setAttribute(BLOCK_MARKER, "true");
-    element.style.setProperty("display", "none", "important");
-    element.style.setProperty("visibility", "hidden", "important");
-    element.style.setProperty("opacity", "0", "important");
-    element.style.setProperty("pointer-events", "none", "important");
     return true;
   }
 
@@ -143,6 +93,81 @@
     }
 
     return fallback;
+  }
+
+  function getControlText(element) {
+    if (!(element instanceof HTMLElement)) {
+      return "";
+    }
+    const aria = element.getAttribute("aria-label") || "";
+    const value = "value" in element ? element.value : "";
+    return normalizeText(`${element.innerText || element.textContent || ""} ${aria} ${value}`);
+  }
+
+  function isClickableControl(element) {
+    if (!(element instanceof HTMLElement)) {
+      return false;
+    }
+    if (!isVisible(element)) {
+      return false;
+    }
+    if (element.matches("button, a[href], [role='button'], input[type='button'], input[type='submit']")) {
+      return true;
+    }
+    if (typeof element.onclick === "function") {
+      return true;
+    }
+    if (element.tabIndex >= 0) {
+      return true;
+    }
+    return false;
+  }
+
+  function findVerifyControl(popupElement) {
+    const searchRoots = [popupElement];
+    let ancestor = parentElementAcrossShadow(popupElement);
+    let depth = 0;
+    while (ancestor && depth < 3) {
+      searchRoots.push(ancestor);
+      ancestor = parentElementAcrossShadow(ancestor);
+      depth += 1;
+    }
+
+    for (const root of searchRoots) {
+      if (!(root instanceof HTMLElement)) {
+        continue;
+      }
+      const controls = root.querySelectorAll(
+        "button, a[href], [role='button'], input[type='button'], input[type='submit']"
+      );
+      for (const control of controls) {
+        if (!isClickableControl(control)) {
+          continue;
+        }
+        const controlText = getControlText(control);
+        if (VERIFY_BUTTON_PATTERNS.some((pattern) => pattern.test(controlText))) {
+          return control;
+        }
+      }
+    }
+    return null;
+  }
+
+  function clickVerifyControl(control) {
+    if (!(control instanceof HTMLElement)) {
+      return false;
+    }
+    if (control.hasAttribute(CLICKED_MARKER)) {
+      return false;
+    }
+    control.setAttribute(CLICKED_MARKER, "true");
+
+    control.scrollIntoView({ block: "center", inline: "center", behavior: "auto" });
+    control.focus({ preventScroll: true });
+    control.click();
+
+    console.info("[Verification Assistant] Clicked verify control.");
+    return true;
   }
 
   function collectOpenShadowRoots(startRoot, collector) {
@@ -180,77 +205,23 @@
     return hitElements;
   }
 
-  function hideBackdropsNearPopup(popupElement) {
-    const popupRect = popupElement.getBoundingClientRect();
-    const popupArea = popupRect.width * popupRect.height;
-    for (const element of document.querySelectorAll("body *")) {
-      if (!(element instanceof HTMLElement) || element === popupElement) {
-        continue;
-      }
-      if (!looksLikeBackdrop(element)) {
-        continue;
-      }
-      const rect = element.getBoundingClientRect();
-      const coversPopup =
-        rect.left <= popupRect.left &&
-        rect.top <= popupRect.top &&
-        rect.right >= popupRect.right &&
-        rect.bottom >= popupRect.bottom;
-      const areaLargeEnough = rect.width * rect.height > popupArea;
-      if (coversPopup || areaLargeEnough) {
-        hideElement(element);
-      }
-    }
-  }
-
-  function unlockScroll() {
-    const html = document.documentElement;
-    const body = document.body;
-
-    if (html) {
-      html.style.setProperty("overflow", "auto", "important");
-      html.style.setProperty("position", "static", "important");
-    }
-    if (body) {
-      body.style.setProperty("overflow", "auto", "important");
-      body.style.setProperty("position", "static", "important");
-      body.style.setProperty("padding-right", "0", "important");
-      SCROLL_LOCK_CLASSES.forEach((name) => body.classList.remove(name));
-    }
-  }
-
-  function blockIdentityPopup() {
+  function runVerificationAssistant() {
     const phraseElements = findPhraseElements();
-    let removed = 0;
+    let clicked = 0;
 
     for (const phraseElement of phraseElements) {
       const popup = findPopupContainer(phraseElement);
       if (!popup) {
         continue;
       }
-
-      if (hideElement(popup)) {
-        removed += 1;
+      const verifyControl = findVerifyControl(popup);
+      if (verifyControl && clickVerifyControl(verifyControl)) {
+        clicked += 1;
       }
-
-      let parent = parentElementAcrossShadow(popup);
-      let depth = 0;
-      while (parent && parent !== document.body && depth < 6) {
-        if (looksLikePopupCard(parent) || looksLikeBackdrop(parent)) {
-          if (hideElement(parent)) {
-            removed += 1;
-          }
-        }
-        parent = parentElementAcrossShadow(parent);
-        depth += 1;
-      }
-
-      hideBackdropsNearPopup(popup);
     }
 
-    if (removed > 0) {
-      unlockScroll();
-      console.info("[Popup Blocker] Removed identity popup layers:", removed);
+    if (clicked > 0) {
+      console.info("[Verification Assistant] Verify actions triggered:", clicked);
     }
   }
 
@@ -301,14 +272,14 @@
     scanScheduled = true;
     window.requestAnimationFrame(() => {
       scanScheduled = false;
-      blockIdentityPopup();
+      runVerificationAssistant();
     });
   }
 
   function start() {
-    blockIdentityPopup();
+    runVerificationAssistant();
     observeRoot(document);
-    window.setInterval(blockIdentityPopup, 900);
+    window.setInterval(runVerificationAssistant, 1000);
   }
 
   if (document.readyState === "loading") {
