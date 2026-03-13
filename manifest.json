@@ -1,0 +1,21 @@
+{
+  "manifest_version": 3,
+  "name": "Popup Blocker - Modal Killer",
+  "version": "1.0.0",
+  "description": "Blocks intrusive full-screen popups and dark overlays.",
+  "content_scripts": [
+    {
+      "matches": [
+        "<all_urls>"
+      ],
+      "js": [
+        "content.js"
+      ],
+      "run_at": "document_start",
+      "all_frames": true
+    }
+  ],
+  "action": {
+    "default_title": "Popup Blocker - Active"
+  }
+}
